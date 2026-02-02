@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Bitácora Digital</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #34495e;
+            --accent-color: #3498db;
+            --bg-color: #ecf0f1;
+            --card-bg: #ffffff;
+            --text-color: #333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            border-bottom: 3px solid var(--primary-color);
+            padding-bottom: 20px;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            margin: 0;
+        }
+
+        /* Formulario de entrada */
+        .entry-form {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: var(--secondary-color);
+        }
+
+        input[type="text"],
+        input[type="date"],
+        textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box; /* Asegura que el padding no rompa el ancho */
+            font-family: inherit;
+        }
+
+        textarea {
+            height: 120px;
+            resize: vertical;
+        }
+
+        button {
+            background-color: var(--accent-color);
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background-color: #2980b9;
+        }
+
+        /* Lista de entradas */
+        .entries-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .entry-card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-left: 5px solid var(--accent-color);
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            position: relative;
+        }
+
+        .entry-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+
+        .entry-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .entry-date {
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+
+        .entry-content {
+            white-space: pre-wrap; /* Mantiene los saltos de línea */
+        }
+
+        .delete-btn {
+            background-color: #e74c3c;
+            font-size: 0.8em;
+            padding: 5px 10px;
+            margin-left: 10px;
+        }
+        
+        .delete-btn:hover {
+            background-color: #c0392b;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Bitácora de Seguimiento</h1>
+        <p>Registro de actividades y observaciones</p>
+    </header>
+
+    <section class="entry-form">
+        <div class="form-group">
+            <label for="date">Fecha:</label>
+            <input type="date" id="date" required>
+        </div>
+        <div class="form-group">
+            <label for="title">Título / Tema:</label>
+            <input type="text" id="title" placeholder="Ej: Observación inicial del experimento..." required>
+        </div>
+        <div class="form-group">
+            <label for="content">Detalles / Observaciones:</label>
+            <textarea id="content" placeholder="Escribe aquí los detalles de tu avance..." required></textarea>
+        </div>
+        <button onclick="addEntry()">Guardar Entrada</button>
+    </section>
+
+    <section id="entriesContainer" class="entries-list">
+        </section>
+</div>
+
+<script>
+    // Al cargar la página, mostrar las entradas guardadas
+    document.addEventListener('DOMContentLoaded', loadEntries);
+
+    // Función para agregar una entrada
+    function addEntry() {
+        const dateInput = document.getElementById('date');
+        const titleInput = document.getElementById('title');
+        const contentInput = document.getElementById('content');
+
+        const date = dateInput.value;
+        const title = titleInput.value;
+        const content = contentInput.value;
+
+        if (!date || !title || !content) {
+            alert("Por favor completa todos los campos.");
+            return;
+        }
+
+        const entry = {
+            id: Date.now(), // ID único basado en el tiempo
+            date: date,
+            title: title,
+            content: content
+        };
+
+        // Obtener entradas existentes o iniciar array vacío
+        let entries = JSON.parse(localStorage.getItem('bitacoraEntries')) || [];
+        
+        // Agregar la nueva entrada al principio del array
+        entries.unshift(entry);
+
+        // Guardar en LocalStorage
+        localStorage.setItem('bitacoraEntries', JSON.stringify(entries));
+
+        // Limpiar formulario y recargar lista
+        titleInput.value = '';
+        contentInput.value = '';
+        renderEntries();
+    }
+
+    // Función para renderizar (mostrar) las entradas en el HTML
+    function renderEntries() {
+        const container = document.getElementById('entriesContainer');
+        const entries = JSON.parse(localStorage.getItem('bitacoraEntries')) || [];
+        
+        container.innerHTML = ''; // Limpiar contenido actual
+
+        entries.forEach(entry => {
+            const card = document.createElement('div');
+            card.className = 'entry-card';
+            
+            card.innerHTML = `
+                <div class="entry-header">
+                    <span class="entry-title">${entry.title}</span>
+                    <div>
+                        <span class="entry-date">${formatDate(entry.date)}</span>
+                        <button class="delete-btn" onclick="deleteEntry(${entry.id})">Borrar</button>
+                    </div>
+                </div>
+                <div class="entry-content">${entry.content}</div>
+            `;
+            
+            container.appendChild(card);
+        });
+    }
+
+    // Función para cargar entradas (wrapper)
+    function loadEntries() {
+        // Establecer la fecha de hoy por defecto en el input
+        document.getElementById('date').valueAsDate = new Date();
+        renderEntries();
+    }
+
+    // Función para borrar una entrada
+    function deleteEntry(id) {
+        if(confirm('¿Estás seguro de que quieres borrar esta entrada?')) {
+            let entries = JSON.parse(localStorage.getItem('bitacoraEntries')) || [];
+            entries = entries.filter(entry => entry.id !== id);
+            localStorage.setItem('bitacoraEntries', JSON.stringify(entries));
+            renderEntries();
+        }
+    }
+
+    // Función auxiliar para formatear la fecha
+    function formatDate(dateString) {
+        const options = { year: 'numeric', month: 'long', day: 'numeric' };
+        return new Date(dateString).toLocaleDateString('es-ES', options);
+    }
+</script>
+
+</body>
+</html>
