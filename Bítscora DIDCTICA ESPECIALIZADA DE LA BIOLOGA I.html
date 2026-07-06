@@ -164,101 +164,48 @@
             <label for="content">Detalles / Observaciones:</label>
             <textarea id="content" placeholder="Escribe aquí los detalles de tu avance..." required></textarea>
         </div>
-        <button onclick="addEntry()">Guardar Entrada</button>
+        <button onclick="handleAddEntry()">Guardar Entrada</button>
     </section>
 
     <section id="entriesContainer" class="entries-list">
         </section>
 </div>
 
+<script src="src/bitacora.js"></script>
 <script>
     // Al cargar la página, mostrar las entradas guardadas
-    document.addEventListener('DOMContentLoaded', loadEntries);
+    document.addEventListener('DOMContentLoaded', function () {
+        const dateInput = document.getElementById('date');
+        const container = document.getElementById('entriesContainer');
+        loadEntries(dateInput, container);
+    });
 
-    // Función para agregar una entrada
-    function addEntry() {
+    // Wrapper llamada desde el botón del formulario
+    function handleAddEntry() {
         const dateInput = document.getElementById('date');
         const titleInput = document.getElementById('title');
         const contentInput = document.getElementById('content');
+        const container = document.getElementById('entriesContainer');
 
-        const date = dateInput.value;
-        const title = titleInput.value;
-        const content = contentInput.value;
+        const result = addEntry(dateInput.value, titleInput.value, contentInput.value);
 
-        if (!date || !title || !content) {
+        if (!result) {
             alert("Por favor completa todos los campos.");
             return;
         }
 
-        const entry = {
-            id: Date.now(), // ID único basado en el tiempo
-            date: date,
-            title: title,
-            content: content
-        };
-
-        // Obtener entradas existentes o iniciar array vacío
-        let entries = JSON.parse(localStorage.getItem('bitacoraEntries')) || [];
-        
-        // Agregar la nueva entrada al principio del array
-        entries.unshift(entry);
-
-        // Guardar en LocalStorage
-        localStorage.setItem('bitacoraEntries', JSON.stringify(entries));
-
-        // Limpiar formulario y recargar lista
         titleInput.value = '';
         contentInput.value = '';
-        renderEntries();
+        renderEntries(container);
     }
 
-    // Función para renderizar (mostrar) las entradas en el HTML
-    function renderEntries() {
-        const container = document.getElementById('entriesContainer');
-        const entries = JSON.parse(localStorage.getItem('bitacoraEntries')) || [];
-        
-        container.innerHTML = ''; // Limpiar contenido actual
-
-        entries.forEach(entry => {
-            const card = document.createElement('div');
-            card.className = 'entry-card';
-            
-            card.innerHTML = `
-                <div class="entry-header">
-                    <span class="entry-title">${entry.title}</span>
-                    <div>
-                        <span class="entry-date">${formatDate(entry.date)}</span>
-                        <button class="delete-btn" onclick="deleteEntry(${entry.id})">Borrar</button>
-                    </div>
-                </div>
-                <div class="entry-content">${entry.content}</div>
-            `;
-            
-            container.appendChild(card);
-        });
-    }
-
-    // Función para cargar entradas (wrapper)
-    function loadEntries() {
-        // Establecer la fecha de hoy por defecto en el input
-        document.getElementById('date').valueAsDate = new Date();
-        renderEntries();
-    }
-
-    // Función para borrar una entrada
-    function deleteEntry(id) {
-        if(confirm('¿Estás seguro de que quieres borrar esta entrada?')) {
-            let entries = JSON.parse(localStorage.getItem('bitacoraEntries')) || [];
-            entries = entries.filter(entry => entry.id !== id);
-            localStorage.setItem('bitacoraEntries', JSON.stringify(entries));
-            renderEntries();
+    // Wrapper para borrar con confirmación
+    function handleDeleteEntry(id) {
+        if (confirm('¿Estás seguro de que quieres borrar esta entrada?')) {
+            deleteEntry(id);
+            const container = document.getElementById('entriesContainer');
+            renderEntries(container);
         }
-    }
-
-    // Función auxiliar para formatear la fecha
-    function formatDate(dateString) {
-        const options = { year: 'numeric', month: 'long', day: 'numeric' };
-        return new Date(dateString).toLocaleDateString('es-ES', options);
     }
 </script>
 
