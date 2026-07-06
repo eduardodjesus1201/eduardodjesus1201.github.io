@@ -1,0 +1,14 @@
+{
+  "name": "bitacora-digital",
+  "version": "1.0.0",
+  "description": "Bitácora Digital - Registro de actividades y observaciones",
+  "private": true,
+  "scripts": {
+    "test": "jest --verbose",
+    "test:coverage": "jest --coverage"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "jest-environment-jsdom": "^29.7.0"
+  }
+}
