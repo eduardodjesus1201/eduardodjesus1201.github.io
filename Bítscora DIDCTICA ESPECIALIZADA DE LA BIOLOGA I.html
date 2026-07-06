@@ -175,6 +175,44 @@
     // Al cargar la página, mostrar las entradas guardadas
     document.addEventListener('DOMContentLoaded', loadEntries);
 
+    // Lee y parsea las entradas de localStorage de forma segura
+    function getEntries() {
+        try {
+            const raw = localStorage.getItem('bitacoraEntries');
+            if (raw === null) return [];
+            const parsed = JSON.parse(raw);
+            if (!Array.isArray(parsed)) return [];
+            return parsed;
+        } catch (e) {
+            console.error('Error al leer entradas de localStorage:', e);
+            alert('Los datos guardados están corruptos y no se pudieron cargar.');
+            return [];
+        }
+    }
+
+    // Guarda las entradas en localStorage de forma segura
+    function saveEntries(entries) {
+        try {
+            localStorage.setItem('bitacoraEntries', JSON.stringify(entries));
+            return true;
+        } catch (e) {
+            console.error('Error al guardar en localStorage:', e);
+            if (e.name === 'QuotaExceededError' || e.code === 22) {
+                alert('No se pudo guardar: el almacenamiento local está lleno. Elimina algunas entradas e intenta de nuevo.');
+            } else {
+                alert('Ocurrió un error al guardar los datos.');
+            }
+            return false;
+        }
+    }
+
+    // Escapa HTML para prevenir inyección de contenido
+    function escapeHTML(str) {
+        var div = document.createElement('div');
+        div.appendChild(document.createTextNode(str));
+        return div.innerHTML;
+    }
+
     // Función para agregar una entrada
     function addEntry() {
         const dateInput = document.getElementById('date');
@@ -197,14 +235,12 @@
             content: content
         };
 
-        // Obtener entradas existentes o iniciar array vacío
-        let entries = JSON.parse(localStorage.getItem('bitacoraEntries')) || [];
+        let entries = getEntries();
         
         // Agregar la nueva entrada al principio del array
         entries.unshift(entry);
 
-        // Guardar en LocalStorage
-        localStorage.setItem('bitacoraEntries', JSON.stringify(entries));
+        if (!saveEntries(entries)) return;
 
         // Limpiar formulario y recargar lista
         titleInput.value = '';
@@ -215,23 +251,29 @@
     // Función para renderizar (mostrar) las entradas en el HTML
     function renderEntries() {
         const container = document.getElementById('entriesContainer');
-        const entries = JSON.parse(localStorage.getItem('bitacoraEntries')) || [];
+        const entries = getEntries();
         
         container.innerHTML = ''; // Limpiar contenido actual
 
         entries.forEach(entry => {
+            if (!entry || typeof entry !== 'object') return;
+
             const card = document.createElement('div');
             card.className = 'entry-card';
             
+            const safeTitle = escapeHTML(entry.title || '');
+            const safeContent = escapeHTML(entry.content || '');
+            const safeDate = formatDate(entry.date);
+
             card.innerHTML = `
                 <div class="entry-header">
-                    <span class="entry-title">${entry.title}</span>
+                    <span class="entry-title">${safeTitle}</span>
                     <div>
-                        <span class="entry-date">${formatDate(entry.date)}</span>
+                        <span class="entry-date">${safeDate}</span>
                         <button class="delete-btn" onclick="deleteEntry(${entry.id})">Borrar</button>
                     </div>
                 </div>
-                <div class="entry-content">${entry.content}</div>
+                <div class="entry-content">${safeContent}</div>
             `;
             
             container.appendChild(card);
@@ -248,17 +290,20 @@
     // Función para borrar una entrada
     function deleteEntry(id) {
         if(confirm('¿Estás seguro de que quieres borrar esta entrada?')) {
-            let entries = JSON.parse(localStorage.getItem('bitacoraEntries')) || [];
+            let entries = getEntries();
             entries = entries.filter(entry => entry.id !== id);
-            localStorage.setItem('bitacoraEntries', JSON.stringify(entries));
+            saveEntries(entries);
             renderEntries();
         }
     }
 
     // Función auxiliar para formatear la fecha
     function formatDate(dateString) {
+        if (!dateString) return 'Fecha no disponible';
+        var date = new Date(dateString);
+        if (isNaN(date.getTime())) return 'Fecha inválida';
         const options = { year: 'numeric', month: 'long', day: 'numeric' };
-        return new Date(dateString).toLocaleDateString('es-ES', options);
+        return date.toLocaleDateString('es-ES', options);
     }
 </script>
 
