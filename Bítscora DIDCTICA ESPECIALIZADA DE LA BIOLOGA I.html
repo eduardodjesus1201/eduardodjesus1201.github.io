@@ -197,8 +197,7 @@
             content: content
         };
 
-        // Obtener entradas existentes o iniciar array vacío
-        let entries = JSON.parse(localStorage.getItem('bitacoraEntries')) || [];
+        let entries = safeGetEntries();
         
         // Agregar la nueva entrada al principio del array
         entries.unshift(entry);
@@ -215,25 +214,45 @@
     // Función para renderizar (mostrar) las entradas en el HTML
     function renderEntries() {
         const container = document.getElementById('entriesContainer');
-        const entries = JSON.parse(localStorage.getItem('bitacoraEntries')) || [];
+        const entries = safeGetEntries();
         
-        container.innerHTML = ''; // Limpiar contenido actual
+        container.innerHTML = '';
 
         entries.forEach(entry => {
             const card = document.createElement('div');
             card.className = 'entry-card';
-            
-            card.innerHTML = `
-                <div class="entry-header">
-                    <span class="entry-title">${entry.title}</span>
-                    <div>
-                        <span class="entry-date">${formatDate(entry.date)}</span>
-                        <button class="delete-btn" onclick="deleteEntry(${entry.id})">Borrar</button>
-                    </div>
-                </div>
-                <div class="entry-content">${entry.content}</div>
-            `;
-            
+
+            const header = document.createElement('div');
+            header.className = 'entry-header';
+
+            const titleSpan = document.createElement('span');
+            titleSpan.className = 'entry-title';
+            titleSpan.textContent = entry.title;
+
+            const rightDiv = document.createElement('div');
+
+            const dateSpan = document.createElement('span');
+            dateSpan.className = 'entry-date';
+            dateSpan.textContent = formatDate(entry.date);
+
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'delete-btn';
+            deleteBtn.textContent = 'Borrar';
+            deleteBtn.addEventListener('click', function () {
+                deleteEntry(entry.id);
+            });
+
+            rightDiv.appendChild(dateSpan);
+            rightDiv.appendChild(deleteBtn);
+            header.appendChild(titleSpan);
+            header.appendChild(rightDiv);
+
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'entry-content';
+            contentDiv.textContent = entry.content;
+
+            card.appendChild(header);
+            card.appendChild(contentDiv);
             container.appendChild(card);
         });
     }
@@ -248,10 +267,19 @@
     // Función para borrar una entrada
     function deleteEntry(id) {
         if(confirm('¿Estás seguro de que quieres borrar esta entrada?')) {
-            let entries = JSON.parse(localStorage.getItem('bitacoraEntries')) || [];
+            let entries = safeGetEntries();
             entries = entries.filter(entry => entry.id !== id);
             localStorage.setItem('bitacoraEntries', JSON.stringify(entries));
             renderEntries();
+        }
+    }
+
+    // Lectura segura de entradas desde localStorage
+    function safeGetEntries() {
+        try {
+            return JSON.parse(localStorage.getItem('bitacoraEntries')) || [];
+        } catch (e) {
+            return [];
         }
     }
 
