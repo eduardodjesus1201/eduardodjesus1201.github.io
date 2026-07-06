@@ -172,6 +172,18 @@
 </div>
 
 <script>
+    // Clave usada para almacenar las entradas en LocalStorage
+    const STORAGE_KEY = 'bitacoraEntries';
+
+    // Utilidades compartidas para leer y escribir las entradas
+    function getEntries() {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    }
+
+    function saveEntries(entries) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    }
+
     // Al cargar la página, mostrar las entradas guardadas
     document.addEventListener('DOMContentLoaded', loadEntries);
 
@@ -198,13 +210,13 @@
         };
 
         // Obtener entradas existentes o iniciar array vacío
-        let entries = JSON.parse(localStorage.getItem('bitacoraEntries')) || [];
+        const entries = getEntries();
         
         // Agregar la nueva entrada al principio del array
         entries.unshift(entry);
 
         // Guardar en LocalStorage
-        localStorage.setItem('bitacoraEntries', JSON.stringify(entries));
+        saveEntries(entries);
 
         // Limpiar formulario y recargar lista
         titleInput.value = '';
@@ -215,7 +227,7 @@
     // Función para renderizar (mostrar) las entradas en el HTML
     function renderEntries() {
         const container = document.getElementById('entriesContainer');
-        const entries = JSON.parse(localStorage.getItem('bitacoraEntries')) || [];
+        const entries = getEntries();
         
         container.innerHTML = ''; // Limpiar contenido actual
 
@@ -248,9 +260,8 @@
     // Función para borrar una entrada
     function deleteEntry(id) {
         if(confirm('¿Estás seguro de que quieres borrar esta entrada?')) {
-            let entries = JSON.parse(localStorage.getItem('bitacoraEntries')) || [];
-            entries = entries.filter(entry => entry.id !== id);
-            localStorage.setItem('bitacoraEntries', JSON.stringify(entries));
+            const entries = getEntries().filter(entry => entry.id !== id);
+            saveEntries(entries);
             renderEntries();
         }
     }
